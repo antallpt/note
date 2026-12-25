@@ -20,7 +20,7 @@ The quickest way is [pipx](https://pipx.pypa.io/), which installs the `note`
 command in its own environment:
 
 ```sh
-pipx install git+https://github.com/antallpt/note.git
+pipx install note-tui
 note --help
 ```
 
