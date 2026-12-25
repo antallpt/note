@@ -142,6 +142,8 @@ display images sharply right away.
 
 ## Live PDF preview
 
+![Editor and live PDF side by side](https://raw.githubusercontent.com/antallpt/note/main/docs/pdf-preview.png)
+
 **Ctrl+L** creates a PDF next to the note (same name, `.pdf`) and opens it in
 the system's PDF viewer. While the PDF preview is on, the PDF is regenerated
 on every save (Ctrl+S) — the viewer reloads it automatically. Tables and
