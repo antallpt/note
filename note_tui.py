@@ -10,6 +10,7 @@ Aufruf:  note [datei]   – ohne Endung wird .md angehängt,
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import io
 import logging
@@ -19,6 +20,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from urllib.parse import quote
 
@@ -984,9 +986,28 @@ def resolve_note_path(arg: str) -> Path:
     return path
 
 
+def _version() -> str:
+    try:
+        return version("note-tui")
+    except PackageNotFoundError:
+        return "dev"
+
+
 def main() -> None:
-    arg = sys.argv[1] if len(sys.argv) > 1 else "Notizen.md"
-    NotizApp(resolve_note_path(arg)).run()
+    parser = argparse.ArgumentParser(
+        prog="note",
+        description="Markdown notes in the terminal with live preview and PDF export",
+    )
+    parser.add_argument(
+        "file",
+        nargs="?",
+        default="Notizen.md",
+        help="note to open; .md is appended if missing, the file is created if needed "
+        "(default: %(default)s)",
+    )
+    parser.add_argument("--version", action="version", version=f"note {_version()}")
+    args = parser.parse_args()
+    NotizApp(resolve_note_path(args.file)).run()
 
 
 if __name__ == "__main__":

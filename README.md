@@ -4,7 +4,7 @@ Markdown notes in the terminal: editor on the left (regular navigation, no vim),
 live preview on the right with rendered tables and images, live PDF export.
 Built with [Textual](https://textual.textualize.io).
 
-![Screenshot](docs/screenshot.png)
+![Screenshot](https://raw.githubusercontent.com/antallpt/note/main/docs/screenshot.png)
 
 ## Installation
 
@@ -13,6 +13,16 @@ For the PDF export you need a Chromium browser — on Windows the preinstalled
 Edge is enough, on Linux `chromium`/`google-chrome`, on macOS
 Chrome/Brave/Edge. For the image dialog (Ctrl+G) on Linux: `zenity` (GNOME)
 or `kdialog` (KDE) — usually preinstalled.
+
+The quickest way is [pipx](https://pipx.pypa.io/), which installs the `note`
+command in its own environment:
+
+```sh
+pipx install git+https://github.com/antallpt/note.git
+note --help
+```
+
+### From a clone
 
 **1. Clone the repository and install the dependencies:**
 
@@ -156,5 +166,9 @@ settings under "Sync".
 
 ## Development
 
-Entry point: `app.py`. Sample note: `beispiel/Beispiel.md`.
+Entry point: `note_tui.py`. Sample note: `beispiel/Beispiel.md`.
 Smoke test: `./.venv/bin/python smoke_test.py`
+
+## License
+
+[MIT](LICENSE)

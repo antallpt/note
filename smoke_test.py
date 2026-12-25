@@ -5,7 +5,7 @@ from pathlib import Path
 
 from textual.widgets import Markdown, TextArea
 
-from app import NotizApp
+from note_tui import NotizApp
 
 
 async def main() -> None:
@@ -154,7 +154,7 @@ async def main() -> None:
         assert line[col2 - 2:col2] == "• ", (line, col2)
 
         # PDF-Export (nur wenn ein Chromium-Browser vorhanden ist)
-        from app import find_chrome
+        from note_tui import find_chrome
         if find_chrome():
             editor.load_text(note.read_text(encoding="utf-8"))
             await app._export_pdf(open_after=False)
