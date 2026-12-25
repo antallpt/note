@@ -29,6 +29,7 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
+from textual.geometry import Size
 from textual.theme import Theme
 from textual.widgets import Footer, Header, Markdown, Static, TextArea
 from textual.widgets.text_area import Selection, TextAreaTheme
@@ -94,12 +95,26 @@ except Exception:
 if Image is not None:
 
     class NoteImage(Image, Renderable=_ImageRenderable):
-        """Preview image; a click opens the file in full quality."""
+        """Preview image; a click opens the file in full quality.
+
+        At most MAX_ROWS high. In a narrow preview it gets smaller as a whole
+        instead of being squeezed, so the aspect ratio is kept.
+        """
+
+        MAX_ROWS = 18
 
         def __init__(self, path: Path) -> None:
             super().__init__(str(path))
             self._img_path = path
             self.tooltip = "Click to open the image in full quality"
+
+        def get_content_width(self, container: Size, viewport: Size) -> int:
+            box = Size(container.width, self.MAX_ROWS)
+            return super().get_content_width(box, viewport)
+
+        def get_content_height(self, container: Size, viewport: Size, width: int) -> int:
+            box = Size(container.width, self.MAX_ROWS)
+            return super().get_content_height(box, viewport, width)
 
         def on_click(self, event: events.Click) -> None:
             if sys.platform == "win32":
@@ -308,7 +323,7 @@ class NoteApp(App):
         border: solid #7a7a7a;
     }
     .note-image {
-        height: 18;
+        height: auto;
         width: auto;
         margin: 1 0 0 0;
     }

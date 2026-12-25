@@ -8,8 +8,24 @@ from textual.widgets import Markdown, TextArea
 from note_tui import NoteApp
 
 
+async def check_image_ratio(note: Path) -> None:
+    """The image keeps its aspect ratio in narrow and wide windows."""
+    from textual_image._terminal import get_cell_size
+
+    cell = get_cell_size()
+    for columns in (70, 95, 132, 200):
+        app = NoteApp(note)
+        async with app.run_test(size=(columns, 45)) as pilot:
+            await pilot.pause(1.0)
+            size = app.query(".note-image").first().size
+            ratio = (size.width * cell.width) / (size.height * cell.height)
+            assert abs(ratio - 960 / 600) < 0.15, f"image distorted at {columns} columns: {ratio:.2f}"
+            assert size.height <= 18, f"image too high at {columns} columns: {size.height}"
+
+
 async def main() -> None:
     note = Path(__file__).parent / "examples" / "example.md"
+    await check_image_ratio(note)
     app = NoteApp(note)
     async with app.run_test(size=(140, 40)) as pilot:
         await pilot.pause(1.0)
