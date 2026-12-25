@@ -1,0 +1,20 @@
+# Separate from the other tests because hosted macOS runners can be scarce:
+# runs once a week and on demand (Actions > Tests (macOS) > Run workflow).
+name: Tests (macOS)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install .
+      - run: note --version
+      - run: python smoke_test.py

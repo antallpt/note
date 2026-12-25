@@ -1,5 +1,7 @@
 # note
 
+[![Tests](https://github.com/antallpt/note/actions/workflows/test.yml/badge.svg)](https://github.com/antallpt/note/actions/workflows/test.yml)
+
 Markdown notes in the terminal: editor on the left (regular navigation, no vim),
 live preview on the right with rendered tables and images, live PDF export.
 Built with [Textual](https://textual.textualize.io).
@@ -67,7 +69,7 @@ After that, `note` works in every new terminal (Windows automatically uses
 **3. Try it out** — open the sample note:
 
 ```sh
-note beispiel/Beispiel.md
+note examples/example.md
 ```
 
 ## Usage
@@ -77,7 +79,7 @@ The `note` command works from any directory:
 ```sh
 note lecture-01        # opens lecture-01.md – created if it doesn't exist
 note os/chapter-2.md   # subfolders are created as needed
-note                   # opens ./Notizen.md
+note                   # opens ./notes.md
 ```
 
 Without a file extension, `.md` is appended automatically. Without the alias,
@@ -166,7 +168,7 @@ settings under "Sync".
 
 ## Development
 
-Entry point: `note_tui.py`. Sample note: `beispiel/Beispiel.md`.
+Entry point: `note_tui.py`. Sample note: `examples/example.md`.
 Smoke test: `./.venv/bin/python smoke_test.py`
 
 ## License

@@ -1,4 +1,4 @@
 #!/bin/sh
-# Launcher (macOS/Linux): startet note mit dem venv-Python des Projekts.
+# Launcher (macOS/Linux): starts note with the project's venv Python.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 exec "$DIR/.venv/bin/python" "$DIR/note_tui.py" "$@"

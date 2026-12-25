@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""notiz – Markdown-Notizen im Terminal.
+"""note – Markdown notes in the terminal.
 
-Editor links (normale Navigation, kein Vim), Live-Vorschau rechts
-mit gerenderten Tabellen und Bildern.
+Editor on the left (regular navigation, no vim), live preview on the right
+with rendered tables and images.
 
-Aufruf:  note [datei]   – ohne Endung wird .md angehängt,
-                          die Datei wird angelegt, falls sie fehlt.
+Usage:  note [file]   – .md is appended if there is no extension,
+                        the file is created if it does not exist.
 """
 
 from __future__ import annotations
@@ -34,16 +34,16 @@ from textual.widgets import Footer, Header, Markdown, Static, TextArea
 from textual.widgets.text_area import Selection, TextAreaTheme
 
 def _import_image_widget():
-    """Importiert textual-image; auf Apple Terminal ohne Terminal-Abfragen.
+    """Import textual-image, without terminal queries on Apple Terminal.
 
-    textual-image schickt beim Import Sixel-/Kitty-Grafikabfragen ans
-    Terminal. Apple Terminal versteht sie nicht und druckt die Kitty-Abfrage
-    als Text ('Gi=…'), der nach dem Beenden im Verlauf steht. Da Apple
-    Terminal ohnehin kein Grafikprotokoll kann, schlucken wir die Abfragen
-    dort und landen direkt beim Halfcell-Rendering.
+    On import, textual-image sends Sixel and Kitty graphics queries to the
+    terminal. Apple Terminal does not understand them and prints the Kitty
+    query as text ('Gi=…'), which stays in the scrollback after quitting.
+    Apple Terminal has no graphics protocol anyway, so the queries are
+    swallowed there and rendering falls back to half cells.
     """
-    # Warnungen von textual-image (z.B. Zellgrößen-Fallback) nie auf stderr
-    # ausgeben – sie würden nach dem Beenden im Terminal-Verlauf stehen.
+    # Never print textual-image warnings (such as the cell size fallback) to
+    # stderr: they would show up in the scrollback after quitting.
     ti_logger = logging.getLogger("textual_image")
     ti_logger.addHandler(logging.NullHandler())
     ti_logger.propagate = False
@@ -55,9 +55,8 @@ def _import_image_widget():
     ):
 
         class _QuietTTY(io.TextIOBase):
-            """Schluckt Schreibzugriffe (Escape-Abfragen), reicht aber den
-            echten Terminal-Deskriptor durch, damit ioctl-Abfragen wie die
-            Zellgröße weiterhin funktionieren."""
+            """Swallows writes (escape queries) but passes on the real terminal
+            descriptor, so that ioctl queries such as the cell size still work."""
 
             def __init__(self, fd: int) -> None:
                 self._fd = fd
@@ -95,12 +94,12 @@ except Exception:
 if Image is not None:
 
     class NoteImage(Image, Renderable=_ImageRenderable):
-        """Vorschau-Bild; Klick öffnet die Datei in voller Qualität."""
+        """Preview image; a click opens the file in full quality."""
 
         def __init__(self, path: Path) -> None:
             super().__init__(str(path))
             self._img_path = path
-            self.tooltip = "Klicken: Bild in voller Qualität öffnen"
+            self.tooltip = "Click to open the image in full quality"
 
         def on_click(self, event: events.Click) -> None:
             if sys.platform == "win32":
@@ -112,25 +111,25 @@ if Image is not None:
 else:
     NoteImage = None
 
-# Eine Zeile, die nur aus einem Bild-Link besteht: ![Titel](pfad)
-# Leerzeichen im Pfad sind erlaubt, optional in <spitzen Klammern>.
+# A line that consists of an image link only: ![title](path)
+# Spaces in the path are allowed, optionally in <angle brackets>.
 IMAGE_LINE = re.compile(r"^\s*!\[([^\]]*)\]\(<?([^)>]+)>?\)\s*$")
 IMAGE_LINK = re.compile(r"^(\s*)!\[([^\]]*)\]\([^)]*\)\s*$")
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 SEP_CELL = re.compile(r":?-+:?")
 
-# Formate, die PIL/textual-image sicher rendern kann
+# Formats that PIL/textual-image can render reliably
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 
-# Ein nackter Bildpfad im Text, z.B. per Drag & Drop aus dem Finder getippt.
-# Leerzeichen u.ä. kommen von Apple Terminal backslash-escaped an.
+# A bare image path in the text, e.g. typed by drag & drop from Finder.
+# Apple Terminal escapes spaces and similar characters with a backslash.
 BARE_IMAGE_PATH = re.compile(
     r"(?:\\.|[^\s|()\[\]<>])+\.(?:png|jpe?g|gif|webp|bmp)", re.IGNORECASE
 )
 MD_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 
 LIGHT_THEME = Theme(
-    name="notiz-light",
+    name="note-light",
     primary="#5a5a5a",
     secondary="#7a7a7a",
     accent="#3a3a3a",
@@ -145,7 +144,7 @@ LIGHT_THEME = Theme(
 )
 
 EDITOR_THEME = TextAreaTheme(
-    name="notiz-light",
+    name="note-light",
     base_style=Style(color="#1f1f1f", bgcolor="#ffffff"),
     gutter_style=Style(color="#b5b5b5", bgcolor="#f5f5f5"),
     cursor_style=Style(color="#ffffff", bgcolor="#1f1f1f"),
@@ -174,9 +173,8 @@ TABLE_SNIPPET = (
 )
 
 def find_chrome() -> str | None:
-    """Findet einen Chromium-basierten Browser für den PDF-Export –
-    macOS-Bundles, Windows-Installationspfade (Edge ist vorinstalliert)
-    und den PATH (Linux)."""
+    """Find a Chromium-based browser for the PDF export: macOS bundles,
+    Windows install paths (Edge is preinstalled) and the PATH (Linux)."""
     candidates = [
         # macOS
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -202,10 +200,10 @@ def find_chrome() -> str | None:
             return found
     return None
 
-# Grau-Palette nach der Tailwind-"Neutral"-Skala (reines Grau, kein Blaustich).
-# Hierarchie: Titel dunkelgrau (#262626), Unterüberschriften abgestuft,
-# Fließtext hellgrau (#737373), Tabellenkopf als Zwischenstufe (#525252).
-# Kontraste auf Weiß (WCAG): H1 15,1:1 · H2 10,4:1 · H3 7,8:1 · Text 4,7:1 (AA).
+# Gray palette based on the Tailwind "Neutral" scale (pure gray, no blue tint).
+# Hierarchy: title dark gray (#262626), graded subheadings, body text light
+# gray (#737373), table header as an intermediate step (#525252).
+# Contrast on white (WCAG): H1 15.1:1 · H2 10.4:1 · H3 7.8:1 · text 4.7:1 (AA).
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>{title}</title><style>
 @page {{ margin: 1.5cm; }}
@@ -238,17 +236,17 @@ hr {{ border: none; border-top: 1px solid #e5e5e5; margin: 1em 0; }}
 
 
 class NoteEditor(TextArea):
-    """TextArea, die gedroppte Bilddateien als Markdown-Link einfügt."""
+    """TextArea that inserts dropped image files as Markdown links."""
 
     async def _on_paste(self, event: events.Paste) -> None:
         app = self.app
-        if isinstance(app, NotizApp) and app.handle_image_drop(self, event.text):
+        if isinstance(app, NoteApp) and app.handle_image_drop(self, event.text):
             event.stop()
             return
         await super()._on_paste(event)
 
 
-class NotizApp(App):
+class NoteApp(App):
     CSS = """
     * {
         scrollbar-size-vertical: 1;
@@ -287,7 +285,7 @@ class NotizApp(App):
         padding: 0;
         color: #737373;
     }
-    /* Grau-Hierarchie wie im PDF: Titel dunkel, Text hell, Tabellenkopf dazwischen */
+    /* Same gray hierarchy as the PDF: dark title, light text, table header in between */
     MarkdownH1 { color: #262626; }
     MarkdownH2 { color: #404040; }
     MarkdownH3 { color: #525252; }
@@ -321,19 +319,19 @@ class NotizApp(App):
     }
     """
 
-    # super+X = Cmd-Taste; funktioniert nur in Terminals, die Cmd durchreichen
-    # (Ghostty, kitty, WezTerm) – Apple Terminal fängt Cmd selbst ab.
+    # super+X is the Cmd key. It only works in terminals that pass Cmd through
+    # (Ghostty, kitty, WezTerm); Apple Terminal keeps Cmd for itself.
     BINDINGS = [
-        Binding("ctrl+s,super+s", "save", "Speichern"),
-        Binding("ctrl+r,super+r", "toggle_preview", "Vorschau"),
-        Binding("ctrl+t,super+t", "insert_table", "Tabelle"),
-        Binding("ctrl+n,super+n", "add_table_row", "+Zeile"),
-        Binding("ctrl+o,super+o", "remove_table_row", "−Zeile"),
-        Binding("ctrl+b,super+b", "add_table_column", "+Spalte"),
-        Binding("ctrl+f,super+f", "remove_table_column", "−Spalte"),
-        Binding("ctrl+g,super+g", "insert_image", "Bild"),
+        Binding("ctrl+s,super+s", "save", "Save"),
+        Binding("ctrl+r,super+r", "toggle_preview", "Preview"),
+        Binding("ctrl+t,super+t", "insert_table", "Table"),
+        Binding("ctrl+n,super+n", "add_table_row", "+Row"),
+        Binding("ctrl+o,super+o", "remove_table_row", "−Row"),
+        Binding("ctrl+b,super+b", "add_table_column", "+Column"),
+        Binding("ctrl+f,super+f", "remove_table_column", "−Column"),
+        Binding("ctrl+g,super+g", "insert_image", "Image"),
         Binding("ctrl+l,super+l", "toggle_pdf", "PDF"),
-        Binding("ctrl+q,super+q", "quit_save", "Beenden"),
+        Binding("ctrl+q,super+q", "quit_save", "Quit"),
     ]
 
     def __init__(self, note_path: Path) -> None:
@@ -343,7 +341,7 @@ class NotizApp(App):
         self.pdf_live = False
         self._picking = False
 
-    # ---------- Aufbau ----------
+    # ---------- Layout ----------
 
     def compose(self) -> ComposeResult:
         text = ""
@@ -354,8 +352,8 @@ class NotizApp(App):
             editor.language = "markdown"
         except Exception:
             pass
-        # Vorschau darf keinen Fokus bekommen, sonst landen Tastatur-
-        # eingaben (auch Drag & Drop-Pfade) nicht im Editor.
+        # The preview must not take focus, or keyboard input (including
+        # drag & drop paths) would not reach the editor.
         preview = VerticalScroll(id="preview")
         preview.can_focus = False
         footer = Footer()
@@ -368,19 +366,19 @@ class NotizApp(App):
 
     def on_mount(self) -> None:
         self.register_theme(LIGHT_THEME)
-        self.theme = "notiz-light"
+        self.theme = "note-light"
         editor = self.query_one("#editor", TextArea)
         editor.register_theme(EDITOR_THEME)
-        editor.theme = "notiz-light"
+        editor.theme = "note-light"
         self._update_title()
         self.run_worker(self._render_preview(), exclusive=True, group="preview")
 
-    # ---------- Vorschau ----------
+    # ---------- Preview ----------
 
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
         self.dirty = True
         self._update_title()
-        # Debounce: erst rendern, wenn 0.5s nicht getippt wurde
+        # Debounce: render only after 0.5s without typing
         if getattr(self, "_timer", None):
             self._timer.stop()
         self._timer = self.set_timer(0.5, self._schedule_render)
@@ -414,7 +412,7 @@ class NotizApp(App):
                     buffer.append("")
                     continue
                 if blank_run > 1:
-                    # Extra-Leerzeilen als sichtbaren Abstand erhalten
+                    # Keep extra blank lines as visible spacing
                     flush()
                     spacer = Static("", classes="spacer")
                     spacer.styles.height = blank_run - 1
@@ -442,18 +440,18 @@ class NotizApp(App):
                 await preview.mount(*widgets)
             preview.scroll_to(y=scroll_y, animate=False)
         except Exception:
-            # Beim Beenden kann die Vorschau bereits abgebaut sein –
-            # dann still aussteigen statt mit Traceback zu crashen.
+            # On quit the preview may already be gone: leave quietly
+            # instead of crashing with a traceback.
             pass
 
-    # ---------- Aktionen ----------
+    # ---------- Actions ----------
 
     def action_save(self) -> None:
         self._save()
         self._schedule_render()
         if self.pdf_live:
             self.run_worker(self._export_pdf(open_after=False), exclusive=True, group="pdf")
-        self.notify(f"Gespeichert: {self.note_path.name}", timeout=2)
+        self.notify(f"Saved: {self.note_path.name}", timeout=2)
 
     def _save(self) -> None:
         text = self.query_one("#editor", TextArea).text
@@ -469,23 +467,23 @@ class NotizApp(App):
         editor = self._editor()
         row = editor.cursor_location[0]
         editor.insert(TABLE_SNIPPET)
-        # Cursor in die erste Zelle der neuen Tabelle
+        # Move the cursor to the first cell of the new table
         editor.move_cursor((row + 1, 2))
 
     def action_insert_image(self) -> None:
-        """Öffnet den Finder-Dateidialog und verlinkt das gewählte Bild."""
+        """Open the native file dialog and link the chosen image."""
         if self._picking:
             return
         self.run_worker(self._pick_image(), group="pick")
 
     @staticmethod
     def _file_dialog_command() -> list[str] | None:
-        """Nativer Bild-Dateidialog je Plattform: Finder (macOS),
+        """Native image file dialog per platform: Finder (macOS),
         zenity/kdialog (Linux), Explorer via PowerShell (Windows)."""
         if sys.platform == "darwin":
             script = (
                 'set p to POSIX path of (choose file of type {"public.image"} '
-                'with prompt "Bild für die Notiz auswählen")\n'
+                'with prompt "Choose an image for the note")\n'
                 "return p"
             )
             return ["osascript", "-e", script]
@@ -493,16 +491,16 @@ class NotizApp(App):
             ps = (
                 "Add-Type -AssemblyName System.Windows.Forms;"
                 "$f = New-Object System.Windows.Forms.OpenFileDialog;"
-                "$f.Title = 'Bild für die Notiz auswählen';"
-                "$f.Filter = 'Bilder|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp';"
+                "$f.Title = 'Choose an image for the note';"
+                "$f.Filter = 'Images|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp';"
                 "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.FileName }"
             )
             return ["powershell", "-NoProfile", "-STA", "-Command", ps]
         if shutil.which("zenity"):
             return [
                 "zenity", "--file-selection",
-                "--title=Bild für die Notiz auswählen",
-                "--file-filter=Bilder | *.png *.jpg *.jpeg *.gif *.webp *.bmp",
+                "--title=Choose an image for the note",
+                "--file-filter=Images | *.png *.jpg *.jpeg *.gif *.webp *.bmp",
             ]
         if shutil.which("kdialog"):
             return [
@@ -517,7 +515,7 @@ class NotizApp(App):
             command = self._file_dialog_command()
             if command is None:
                 self.notify(
-                    "Kein Datei-Dialog verfügbar – bitte zenity oder kdialog installieren",
+                    "No file dialog available – please install zenity or kdialog",
                     severity="error", timeout=5,
                 )
                 return
@@ -530,7 +528,7 @@ class NotizApp(App):
             self._refocus_terminal()
             selected = out.decode(errors="replace").strip()
             if proc.returncode != 0 or not selected:
-                return  # Dialog abgebrochen
+                return  # dialog cancelled
             path = Path(selected)
             if path.is_file():
                 self._insert_image_link(self._editor(), path)
@@ -539,7 +537,7 @@ class NotizApp(App):
 
     @staticmethod
     def _refocus_terminal() -> None:
-        """Holt das Terminal nach einem Dialog wieder in den Vordergrund."""
+        """Bring the terminal back to the front after a dialog."""
         term_apps = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm"}
         app_name = term_apps.get(os.environ.get("TERM_PROGRAM", ""))
         if app_name:
@@ -548,21 +546,21 @@ class NotizApp(App):
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
 
-    # ---------- PDF-Vorschau ----------
+    # ---------- PDF preview ----------
 
     def action_toggle_pdf(self) -> None:
-        """Live-PDF an/aus: erzeugt die PDF-Datei neben der Notiz und öffnet
-        sie in der Vorschau-App; bei jedem Speichern wird sie aktualisiert."""
+        """Toggle the live PDF: write the PDF next to the note and open it in
+        the PDF viewer; every save updates it."""
         self.pdf_live = not self.pdf_live
         if self.pdf_live:
-            self.notify("PDF-Vorschau an – aktualisiert sich bei jedem Speichern", timeout=3)
+            self.notify("PDF preview on – updates on every save", timeout=3)
             self.run_worker(self._export_pdf(open_after=True), exclusive=True, group="pdf")
         else:
-            self.notify("PDF-Vorschau aus", timeout=2)
+            self.notify("PDF preview off", timeout=2)
 
     def _md_for_export(self, text: str) -> str:
-        """Bildpfade URL-tauglich machen und Extra-Leerzeilen als Abstand
-        erhalten (Markdown würde sie sonst zu einem Umbruch kollabieren)."""
+        """Make image paths URL-safe and keep extra blank lines as spacing
+        (Markdown would otherwise collapse them into one break)."""
         lines = []
         for line in text.splitlines():
             match = IMAGE_LINE.match(line)
@@ -573,8 +571,8 @@ class NotizApp(App):
                 lines.append(f"![{match.group(1)}]({quote(raw, safe='/:')})")
             else:
                 lines.append(line)
-        # python-markdown erkennt Tabellen nur als eigenen Block –
-        # fehlende Leerzeilen davor/danach ergänzen.
+        # python-markdown only recognizes tables as separate blocks:
+        # add missing blank lines before and after.
         adjusted: list[str] = []
         in_table = False
         for line in lines:
@@ -606,7 +604,7 @@ class NotizApp(App):
         if chrome is None:
             self.pdf_live = False
             self.notify(
-                "PDF-Export braucht einen Chromium-Browser (Chrome/Chromium/Edge) – nicht gefunden",
+                "PDF export needs a Chromium browser (Chrome/Chromium/Edge) – none found",
                 severity="error", timeout=5,
             )
             return
@@ -631,7 +629,7 @@ class NotizApp(App):
         finally:
             html_path.unlink(missing_ok=True)
         if proc.returncode != 0 or not pdf_path.is_file():
-            self.notify("PDF-Export fehlgeschlagen", severity="error", timeout=4)
+            self.notify("PDF export failed", severity="error", timeout=4)
             return
         if open_after:
             self._open_pdf(pdf_path)
@@ -640,8 +638,8 @@ class NotizApp(App):
             and sys.platform == "darwin"
             and not Path("/Applications/Skim.app").exists()
         ):
-            # Nur Preview.app braucht den Anstupser; Skim, Evince, Okular
-            # & Co. laden geänderte Dateien selbst nach.
+            # Only Preview.app needs the nudge; Skim, Evince, Okular and
+            # others reload changed files on their own.
             self._refresh_preview_app(pdf_path)
 
     @staticmethod
@@ -659,10 +657,10 @@ class NotizApp(App):
 
     @staticmethod
     def _refresh_preview_app(pdf_path: Path) -> None:
-        """Preview.app lädt geänderte PDFs erst neu, wenn es aktiviert wird –
-        kurz nach vorn holen und den Fokus ans Terminal zurückgeben.
-        `open -a` aktiviert zuverlässig und braucht keine Automation-Rechte.
-        (Skim braucht das alles nicht, es lädt Änderungen selbst nach.)"""
+        """Preview.app reloads changed PDFs only when it is activated: bring it
+        to the front briefly, then give the focus back to the terminal.
+        `open -a` activates reliably and needs no automation permission.
+        (Skim needs none of this, it reloads changes on its own.)"""
         term = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm"}.get(
             os.environ.get("TERM_PROGRAM", "")
         )
@@ -685,7 +683,7 @@ class NotizApp(App):
         else:
             self._select_title(editor, row, col + 2, path.stem)
 
-    # ---------- Tabellen ----------
+    # ---------- Tables ----------
 
     def _editor(self) -> TextArea:
         return self.query_one("#editor", TextArea)
@@ -706,7 +704,7 @@ class NotizApp(App):
     def _table_or_warn(self, editor: TextArea) -> tuple[int, int] | None:
         bounds = self._table_bounds(editor)
         if bounds is None:
-            self.notify("Cursor steht in keiner Tabelle", severity="warning", timeout=3)
+            self.notify("The cursor is not in a table", severity="warning", timeout=3)
         return bounds
 
     @staticmethod
@@ -749,7 +747,7 @@ class NotizApp(App):
         doc = editor.document
         lines = [doc.get_line(i) for i in range(start, end + 1)]
         if delta < 0 and len(self._cells(lines[0])) <= 1:
-            self.notify("Nur noch eine Spalte", severity="warning", timeout=3)
+            self.notify("Only one column left", severity="warning", timeout=3)
             return
         new_lines = []
         for line in lines:
@@ -773,7 +771,7 @@ class NotizApp(App):
 
     @staticmethod
     def _cell_cursor(line: str, col: int) -> tuple[int, int]:
-        """Liefert (Zellenindex, Offset im Zelleninhalt) für eine Cursorspalte."""
+        """Return (cell index, offset in the cell content) for a cursor column."""
         pipes = [i for i, ch in enumerate(line) if ch == "|"]
         if not pipes:
             return 0, 0
@@ -790,7 +788,7 @@ class NotizApp(App):
         return cell, offset
 
     def _format_table(self, editor: TextArea) -> None:
-        """Richtet die Tabelle unter dem Cursor bündig aus; Cursor bleibt in seiner Zelle."""
+        """Align the table under the cursor; the cursor stays in its cell."""
         bounds = self._table_bounds(editor)
         if bounds is None:
             return
@@ -800,8 +798,8 @@ class NotizApp(App):
         rows = [self._cells(line) for line in lines]
         seps = [self._is_separator(line) for line in lines]
 
-        # "- " am Zellanfang wird zum Aufzählungszeichen – echte Markdown-
-        # Listen sind in Tabellenzellen nicht möglich.
+        # "- " at the start of a cell becomes a bullet: real Markdown lists
+        # are not possible inside table cells.
         for r, sep in zip(rows, seps):
             if sep:
                 continue
@@ -809,8 +807,8 @@ class NotizApp(App):
                 if cell.startswith("- "):
                     r[i] = "•" + cell[1:]
 
-        # Gerade getippte Leerzeichen vor dem Cursor nicht wegtrimmen,
-        # sonst verschwindet das Leerzeichen von "- " beim Tippen.
+        # Do not trim spaces just typed before the cursor, or the space of
+        # "- " would disappear while typing.
         cursor_row, cursor_col = editor.cursor_location
         cur_rel = cursor_row - start
         cursor_keep = None
@@ -868,10 +866,10 @@ class NotizApp(App):
             editor.move_cursor((row, min(pipes[cell] + 2 + offset, len(new_line))))
 
     def _auto_link_images(self, editor: TextArea) -> None:
-        """Wandelt einen nackten Bildpfad auf der Cursor-Zeile in einen Markdown-Link um.
+        """Turn a bare image path on the cursor line into a Markdown link.
 
-        Fängt Drag & Drop auch dann ab, wenn das Terminal den Pfad als
-        Tastatureingabe statt als Paste-Event liefert.
+        This also catches drag & drop when the terminal delivers the path as
+        keyboard input instead of a paste event.
         """
         row = editor.cursor_location[0]
         line = editor.document.get_line(row)
@@ -887,10 +885,10 @@ class NotizApp(App):
                 continue
             link = self._link_for(path)
             rest = line[: match.start()] + line[match.end():]
-            template = re.fullmatch(r"(\s*)!\[([^\]]*)\]\(bild\.png\)\s*", rest)
+            template = re.fullmatch(r"(\s*)!\[([^\]]*)\]\(image\.png\)\s*", rest)
             if template:
                 desc = template.group(2)
-                if desc in ("", "Beschreibung"):
+                if desc in ("", "Description"):
                     desc = path.stem
                 new_line = f"{template.group(1)}![{desc}]({link})"
                 desc_col = len(template.group(1)) + 2
@@ -902,20 +900,20 @@ class NotizApp(App):
             self._select_title(editor, row, desc_col, desc)
             return
 
-    # ---------- Bild per Drag & Drop ----------
+    # ---------- Image drag & drop ----------
 
     def on_paste(self, event: events.Paste) -> None:
-        """Sicherheitsnetz: Paste/Drop, der nicht im fokussierten Editor landete."""
+        """Safety net for a paste or drop that missed the focused editor."""
         editor = self._editor()
         if editor.has_focus:
-            return  # NoteEditor hat das Event bereits verarbeitet
+            return  # NoteEditor has already handled the event
         if not self.handle_image_drop(editor, event.text):
             editor.insert(event.text)
         event.stop()
 
     def _link_for(self, path: Path) -> str:
-        """Markdown-Link für ein Bild: relativ zur Notiz, wenn möglich;
-        immer mit Vorwärts-Slashes (auch auf Windows)."""
+        """Markdown link for an image: relative to the note if possible,
+        always with forward slashes (on Windows too)."""
         path = path.resolve()
         try:
             link = str(path.relative_to(self.note_path.parent.resolve()))
@@ -925,17 +923,17 @@ class NotizApp(App):
 
     @staticmethod
     def _unescape_path(text: str) -> str:
-        """Backslash-Escapes aus Terminal-Drops entfernen – nur auf
-        Unix-Systemen; auf Windows sind Backslashes Pfadtrenner."""
+        """Remove backslash escapes from terminal drops, on Unix only:
+        on Windows, backslashes separate path components."""
         if sys.platform == "win32":
             return text
         return re.sub(r"\\(.)", r"\1", text)
 
     def handle_image_drop(self, editor: TextArea, pasted: str) -> bool:
-        """Verwandelt einen gedroppten Bild-Dateipfad in einen Markdown-Link.
+        """Turn a dropped image file path into a Markdown link.
 
-        Gibt False zurück, wenn der Text kein Pfad zu einer Bilddatei ist –
-        dann greift das normale Einfügen.
+        Returns False if the text is not a path to an image file, so that the
+        regular paste takes over.
         """
         text = pasted.strip()
         if not text:
@@ -950,7 +948,7 @@ class NotizApp(App):
         match = IMAGE_LINK.match(line)
         if match:
             desc = match.group(2)
-            if desc in ("", "Beschreibung"):
+            if desc in ("", "Description"):
                 desc = path.stem
             editor.replace(f"{match.group(1)}![{desc}]({link})", (row, 0), (row, len(line)))
             self._select_title(editor, row, len(match.group(1)) + 2, desc)
@@ -962,7 +960,7 @@ class NotizApp(App):
 
     @staticmethod
     def _select_title(editor: TextArea, row: int, col: int, title: str) -> None:
-        """Markiert den Bildtitel, damit er direkt überschrieben werden kann."""
+        """Select the image title so that it can be overwritten right away."""
         editor.selection = Selection((row, col), (row, col + len(title)))
 
     def action_quit_save(self) -> None:
@@ -972,7 +970,7 @@ class NotizApp(App):
 
     def _update_title(self) -> None:
         marker = " ●" if self.dirty else ""
-        self.title = f"notiz – {self.note_path.name}{marker}"
+        self.title = f"note – {self.note_path.name}{marker}"
 
 
 def resolve_note_path(arg: str) -> Path:
@@ -984,6 +982,13 @@ def resolve_note_path(arg: str) -> Path:
     if not path.exists():
         path.touch()
     return path
+
+
+def default_note() -> str:
+    """notes.md, or an existing Notizen.md (the default name before 0.2.0)."""
+    if not Path("notes.md").exists() and Path("Notizen.md").exists():
+        return "Notizen.md"
+    return "notes.md"
 
 
 def _version() -> str:
@@ -1001,13 +1006,12 @@ def main() -> None:
     parser.add_argument(
         "file",
         nargs="?",
-        default="Notizen.md",
         help="note to open; .md is appended if missing, the file is created if needed "
-        "(default: %(default)s)",
+        "(default: notes.md)",
     )
     parser.add_argument("--version", action="version", version=f"note {_version()}")
     args = parser.parse_args()
-    NotizApp(resolve_note_path(args.file)).run()
+    NoteApp(resolve_note_path(args.file or default_note())).run()
 
 
 if __name__ == "__main__":
